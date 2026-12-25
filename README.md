@@ -1,69 +1,42 @@
-# $TIMEŒ Project
+# TIMEŒ Figure 3D Independent Reviewer Package
 
-$TIMEŒ is an experimental toolkit for analysing time series: what happens over time, what seems to drive what, and "what if" scenarios.
+Public materials for a neutral, independent pixel-coordinate transcription exercise based on Figure 3D of Hakonen et al., “Dynamical Casimir effect in a Josephson metamaterial” (PNAS, 2013).
 
-## What's in this repo
+Paper: https://doi.org/10.1073/pnas.1212705110
 
-| Path | What it is | Status |
-| --- | --- | --- |
-| `app/`, `components/` | Next.js 16 dashboard (pages for temporal, causality, counterfactuals, datasets, bot) | Works with an AI Gateway / xAI key |
-| `app/api/{temporal,causality,counterfactual}/route.ts` | API routes that ask Grok (`xai/grok-3-mini` via AI SDK 6) for a JSON analysis | Grok-based; no local maths yet |
-| `app/api/bot/*` | Bot analyze, usage, and webhook routes | Grok-based |
-| `time-app/timeoe-engine/src/engine/` | The TypeScript engine (no runtime dependencies) | Implemented and tested |
-| `time-app/timeoe-engine/test/` | Vitest unit tests for the engine | 11 tests |
-| `src/`, `time-engine/` | Earlier Express scaffolding, not used by the Next.js app | Incomplete and left out of the build (see below) |
+## Review status and scientific safeguards
 
-### Engine modules
+The exercise seeks two independent human transcriptions. No manual reviewer digitizations or validated scientific conclusions are included in this publication.
 
-- `causality_detection.ts`: `lagCrossCorrelation`, `bestLag`, and `grangerTest`, a Granger-style F-test with a p-value. A Granger test shows whether one series helps predict another. It does not prove that one causes the other.
-- `temporal_reasoning.ts`: `linearTrend` (slope, intercept, R²), `movingAverage`, and `changePoints` (finds shifts in the mean by binary segmentation).
-- `counterfactual_simulation.ts`: `fitAR` (a least-squares AR(p) model), `forecast`, and `simulateIntervention`. It forecasts a baseline and a what-if path with "set" or "add" interventions, and returns the difference.
-- `stats.ts`: Pearson correlation, OLS, and the F-distribution p-value.
+The article body and Figure 3 caption leave a provenance ambiguity concerning panel-D curves. Accordingly, this package uses neutral trace identifiers, `black_solid` and `red_dashed`, and keeps `series_role=unresolved`. Do not infer measured-versus-theoretical identity from line style, color, or curve shape.
 
-```ts
-import { grangerTest, changePoints, simulateIntervention } from "./time-app/timeoe-engine/src/engine";
-```
+## Files
 
-## Install and run
+- `figure3d_panelD_crop.png` — source figure crop.
+- `figure3d_crop_manifest.md` — source page, crop geometry, calibration and SHA-256 provenance.
+- `figure3d_independent_review_protocol.md` — reviewer procedure and governance.
+- `figure3d_reviewer_onboarding.md` — onboarding brief.
+- `figure3d_digitization_template.csv` — blank submission template.
+- `figure3d_intake.py` — CSV schema/governance validator.
+- `figure3d_interreview.py` — agreement diagnostics for two frozen independent submissions.
 
-Requires Node 20+.
+## Reviewer workflow
 
-```bash
-git clone https://github.com/05TIME/TIME--Project.git
-cd TIME--Project
-npm install
-npm run dev              # Next.js dashboard on http://localhost:3000
-```
+1. Read the onboarding brief and protocol.
+2. Verify the crop against its SHA-256 manifest.
+3. Two reviewers work independently using the same pre-agreed x-sampling grid.
+4. Freeze reviewer A's submission before reviewer B sees A's coordinates.
+5. Preserve both originals; compare only after both are frozen.
+6. Keep adjudication separate and document unresolved points.
 
-The AI routes need an AI Gateway key (`AI_GATEWAY_API_KEY`) or a Vercel-linked project with access to xAI models.
+Trace visible centerlines, not every pixel or raster-mask fragment. Do not bridge occlusions, crossings, or ambiguous overlaps by guess. Record pixel-center coordinates, positive 1σ pixel uncertainties, and explanatory flags. Use printed axis labels only.
 
-## Tests and type checks
+## Provenance
 
-```bash
-npm test                 # vitest: engine unit tests
-npm run typecheck:engine # strict tsc on the engine and tests
-npm run typecheck        # whole Next.js app
-npm run build            # next build
-```
+- Crop dimensions: 570 × 500 pixels.
+- Crop SHA-256: `1f01f3069591442f22726ef07e7b284b65ea94f2921890f4c0124f4d6c0f09ad`
+- Source PDF SHA-256: `1da35202d5b2f867a0583869f843d7b421ffbae2de6062fe295d931beeb0ddf4`
+- Source: PDF page index 3 (fourth page; printed page 4 of 5).
+- Calibration frame: x pixels 15–503 map to −400…+400 MHz; y pixels 19–382 map to n=4…0.
 
-### Why `src/` is left out of the build
-
-`src/` is an old Express server. It imports modules that don't exist (`../time-engine/src/engine`, `./TimelineDashboard`, `./DataService` and others), and nothing in `app/`, `components/` or `lib/` imports it. `tsconfig.json` leaves it out (as it already did for `time-app` and `time-engine`), so `tsc` and `next build` pass. The code is still in the repo for reference. Finish it or delete it before you put it back in the build.
-
-## License
-
-MIT
-
-## Deterministic Agent Engine (v1)
-
-`time-app/timeoe-engine/src/engine/agent` is a **deterministic, replayable, explainable** alternative to LLM agents. An agent is typed state + observations + priority-ordered rules (guard → action → reason) + a pure reducer. The step loop uses a seeded RNG (mulberry32) and an injected fixed clock, with no hidden I/O. Each step records inputs, every rule evaluated, the rule that fired and why, the action, and the state before and after. The whole trace is canonical-JSON serialized and sha256-hashed, so the same seed and inputs always give the same `traceHash`. Any run can be replayed bit-for-bit (`replayTrace`) or asked "what if?" (`whatIf`: change one observation, rerun, get a decision diff). The worked example (`lekki-pricing`) sets prices and handles bookings for the Lekki Phase 1 apartment using **EXAMPLE DATA** only, and uses the engine's `linearTrend` and AR(1) `forecast`.
-
-Adapters: plain functions (`runAgent`, `handleAgentRequest`), `POST /api/agent` (Zod-validated `run | whatIf | replay`), and `deterministicAgentTool` (name, description, JSON schema, invoke) for LLMs and other apps.
-
-```ts
-import { runAgent, replayTrace, whatIf, explainTrace, lekkiPricingAgent, LEKKI_EXAMPLE_INPUT } from "@/time-app/timeoe-engine/src/engine/agent";
-const trace = runAgent(lekkiPricingAgent, LEKKI_EXAMPLE_INPUT);           // same seed+inputs => same trace.traceHash
-console.log(explainTrace(trace));                                          // one line per decision, with the reason
-console.log(replayTrace(lekkiPricingAgent, trace).ok);                     // true: reproduces bit-for-bit
-console.log(whatIf(lekkiPricingAgent, LEKKI_EXAMPLE_INPUT, { step: 3, patch: { occupancy7d: 0.9 } }).diffs);
-```
+The validator checks schema and governance, not scientific correctness. The comparison utility reports agreement diagnostics; it does not resolve physical interpretation or provenance. Do not commit reviewer submissions to this public repository; return them through the agreed private channel.
